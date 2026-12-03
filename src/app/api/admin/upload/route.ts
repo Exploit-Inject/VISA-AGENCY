@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { requireAdminSession } from "@/lib/admin-guard";
+import { saveUploadedFile } from "@/lib/storage";
 
 const ALLOWED_FOLDERS = new Set(["banners", "blogs", "visas", "ads", "settings"]);
 const ALLOWED_EXTS = new Set(["jpg", "jpeg", "png", "webp", "gif", "svg", "mp4", "ico"]);
@@ -28,13 +27,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unsupported file format" }, { status: 400 });
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", folder);
-    await mkdir(uploadDir, { recursive: true });
     const filename = `${crypto.randomUUID()}.${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadDir, filename), buffer);
+    const url = await saveUploadedFile(
+      buffer,
+      filename,
+      file.type || "application/octet-stream",
+      folder
+    );
 
-    return NextResponse.json({ url: `/uploads/${folder}/${filename}` });
+    return NextResponse.json({ url });
   } catch (error) {
     console.error("Upload error:", error);
     return NextResponse.json({ error: "Upload failed" }, { status: 500 });
