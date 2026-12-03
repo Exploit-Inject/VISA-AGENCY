@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
 import crypto from "crypto";
 import { ObjectId } from "mongodb";
 import { getDb } from "@/lib/mongodb";
 import { getSettingsMap } from "@/lib/data";
+import { saveUploadedFile } from "@/lib/storage";
 import { buildWhatsAppUrl } from "@/lib/utils";
 
 const ALLOWED_EXTS = new Set(["pdf", "jpg", "jpeg", "png"]);
@@ -39,12 +38,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ success: false, message: "Only PDF, JPG, and PNG files are allowed." }, { status: 400 });
     }
 
-    const uploadDir = path.join(process.cwd(), "public", "uploads", "passports");
-    await mkdir(uploadDir, { recursive: true });
     const filename = `${crypto.randomUUID()}.${ext}`;
     const buffer = Buffer.from(await file.arrayBuffer());
-    await writeFile(path.join(uploadDir, filename), buffer);
-    const passport_file = `uploads/passports/${filename}`;
+    const passport_file = await saveUploadedFile(
+      buffer,
+      filename,
+      file.type || "application/octet-stream",
+      "passports"
+    );
 
     const db = await getDb();
     let countryName = "Selected Country";
