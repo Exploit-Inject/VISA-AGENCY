@@ -1,0 +1,20 @@
+# Robots.txt configuration for AeroVisa & Travels
+# Optimized for Google and Bing Search Crawlers
+
+User-agent: *
+
+# Disallow indexing of secure admin files and libraries
+Disallow: /admin/
+Disallow: /ajax/
+Disallow: /config/
+Disallow: /includes/
+Disallow: /uploads/passports/
+
+# Allow indexing of dynamic assets
+Allow: /assets/
+Allow: /uploads/banners/
+Allow: /uploads/blogs/
+Allow: /uploads/visas/
+
+# Link to Dynamic XML Sitemap
+Sitemap: sitemap.xml
