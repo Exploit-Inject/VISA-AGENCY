@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import fs from "node:fs";
+import path from "node:path";
 import { Outfit, Archivo_Black } from "next/font/google";
 import { Toaster } from "react-hot-toast";
 import { getSettingsMap } from "@/lib/data";
+import { checkLicense } from "@/lib/license";
+import LicenseGate from "@/components/LicenseGate";
 import { resolveAssetPath } from "@/lib/utils";
 import "./globals.css";
 
@@ -46,11 +52,42 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  let licenseValid = true;
+  let licenseError = "";
+  let licenseBlocked = false;
+  let siteName = "ExploVisa";
+
+  if (process.env.NEXT_PHASE !== "phase-production-build") {
+    const hdrs = await headers();
+    const pathname = hdrs.get("x-pathname") || "";
+    const lockExists = fs.existsSync(path.join(process.cwd(), "installed.lock"));
+
+    if (!lockExists && pathname !== "/install") {
+      redirect("/install");
+    }
+
+    if (pathname !== "/install") {
+      try {
+        const domain = hdrs.get("host") || "localhost";
+        const res = await checkLicense(domain);
+        licenseValid = res.valid;
+        licenseError = res.error || "";
+        licenseBlocked = Boolean(res.isBlocked);
+        if (!licenseValid) {
+          const settings = await getSettingsMap().catch(() => ({} as Record<string, string>));
+          siteName = settings.site_name || "ExploVisa";
+        }
+      } catch {
+        // Allow static prerendering when headers() is unavailable
+      }
+    }
+  }
+
   return (
     <html lang="en" className={`${outfit.variable} ${archivoBlack.variable}`}>
       <head>
@@ -72,7 +109,15 @@ export default function RootLayout({
             },
           }}
         />
-        {children}
+        {licenseValid ? (
+          children
+        ) : (
+          <LicenseGate
+            initialError={licenseError}
+            isBlocked={licenseBlocked}
+            siteName={siteName}
+          />
+        )}
       </body>
     </html>
   );
