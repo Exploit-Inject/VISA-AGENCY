@@ -161,10 +161,25 @@ export async function getStoredLicenseKey(): Promise<string> {
   } catch {
     // .env not readable
   }
+  // Fallback: read from MongoDB settings (for serverless / Vercel)
+  if (process.env.MONGODB_URI) {
+    try {
+      const { getDb } = await import("@/lib/mongodb");
+      const db = await getDb();
+      const doc = await db.collection("settings").findOne({ setting_key: "license_key" });
+      if (doc?.setting_value) {
+        process.env.LICENSE_KEY = String(doc.setting_value).trim();
+        return process.env.LICENSE_KEY;
+      }
+    } catch {
+      // MongoDB unavailable
+    }
+  }
   return "";
 }
 
 export async function saveLicenseKeyToEnv(licenseKey: string): Promise<boolean> {
+  let savedAnywhere = false;
   try {
     const envPath = path.join(process.cwd(), ".env");
     let content = "";
@@ -181,11 +196,30 @@ export async function saveLicenseKeyToEnv(licenseKey: string): Promise<boolean> 
     }
 
     await fs.writeFile(envPath, content, "utf8");
-    process.env.LICENSE_KEY = licenseKey;
-    return true;
+    savedAnywhere = true;
   } catch {
-    return false;
+    // Read-only filesystem (e.g. Vercel)
   }
+
+  if (process.env.MONGODB_URI) {
+    try {
+      const { getDb } = await import("@/lib/mongodb");
+      const db = await getDb();
+      await db.collection("settings").updateOne(
+        { setting_key: "license_key" },
+        { $set: { setting_key: "license_key", setting_value: licenseKey, updated_at: new Date() } },
+        { upsert: true }
+      );
+      savedAnywhere = true;
+    } catch {
+      // MongoDB unavailable
+    }
+  }
+
+  if (savedAnywhere) {
+    process.env.LICENSE_KEY = licenseKey;
+  }
+  return savedAnywhere;
 }
 
 export async function checkLicense(domain: string): Promise<LicenseCheckResult> {
