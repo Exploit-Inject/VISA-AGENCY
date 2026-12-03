@@ -14,6 +14,7 @@ export default function InstallPage() {
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [installed, setInstalled] = useState<boolean | null>(null);
   const [checks, setChecks] = useState<EnvCheck[]>([]);
+  const [hasServerMongoUri, setHasServerMongoUri] = useState(false);
   const [testingDb, setTestingDb] = useState(false);
   const [installing, setInstalling] = useState(false);
 
@@ -33,6 +34,7 @@ export default function InstallPage() {
       .then((r) => r.json())
       .then((d) => {
         setInstalled(Boolean(d.installed));
+        setHasServerMongoUri(Boolean(d.hasServerMongoUri));
         setChecks(Array.isArray(d.checks) ? d.checks : []);
         setForm((prev) => ({
           ...prev,
@@ -320,13 +322,17 @@ export default function InstallPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#5d646a] mb-1">
-                    MongoDB URI *
+                    MongoDB URI {hasServerMongoUri ? "(Optional — Server Env Configured)" : "*"}
                   </label>
                   <input
                     type="text"
-                    required
+                    required={!hasServerMongoUri}
                     className="form-control-custom bg-white font-mono text-xs"
-                    placeholder="mongodb+srv://user:pass@cluster.mongodb.net/..."
+                    placeholder={
+                      hasServerMongoUri
+                        ? "Using server MONGODB_URI (or paste a new one to override)"
+                        : "mongodb+srv://user:pass@cluster.mongodb.net/..."
+                    }
                     value={form.mongodb_uri}
                     onChange={(e) => setForm({ ...form, mongodb_uri: e.target.value })}
                   />
