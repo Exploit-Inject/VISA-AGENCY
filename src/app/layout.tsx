@@ -65,7 +65,18 @@ export default async function RootLayout({
   if (process.env.NEXT_PHASE !== "phase-production-build") {
     const hdrs = await headers();
     const pathname = hdrs.get("x-pathname") || "";
-    const lockExists = fs.existsSync(path.join(process.cwd(), "installed.lock"));
+    let lockExists = fs.existsSync(path.join(process.cwd(), "installed.lock"));
+
+    if (!lockExists && process.env.MONGODB_URI) {
+      try {
+        const { getDb } = await import("@/lib/mongodb");
+        const db = await getDb();
+        const flag = await db.collection("settings").findOne({ setting_key: "installed_at" });
+        if (flag?.setting_value) lockExists = true;
+      } catch {
+        // ignore
+      }
+    }
 
     if (!lockExists && pathname !== "/install") {
       redirect("/install");
