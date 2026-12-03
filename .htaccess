@@ -1,0 +1,92 @@
+Options -MultiViews
+RewriteEngine On
+
+# Gzip compression
+<IfModule mod_deflate.c>
+    <IfModule mod_filter.c>
+        AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css text/javascript application/javascript application/x-javascript application/xml font/woff2 font/woff
+    </IfModule>
+</IfModule>
+
+# Cache static assets (Commented out because mod_expires is not enabled in this Apache installation)
+# <IfModule mod_expires.c>
+#     ExpiresEngine On
+#     ExpiresDefault "access plus 1 month"
+#     
+#     # Images
+#     ExpiresByType image/jpeg "access plus 1 year"
+#     ExpiresByType image/gif "access plus 1 year"
+#     ExpiresByType image/png "access plus 1 year"
+#     ExpiresByType image/webp "access plus 1 year"
+#     ExpiresByType image/svg+xml "access plus 1 year"
+#     ExpiresByType image/x-icon "access plus 1 year"
+#     
+#     # CSS, JavaScript
+#     ExpiresByType text/css "access plus 1 month"
+#     ExpiresByType application/javascript "access plus 1 month"
+#     ExpiresByType text/javascript "access plus 1 month"
+#     
+#     # Fonts
+#     ExpiresByType font/woff "access plus 1 year"
+#     ExpiresByType font/woff2 "access plus 1 year"
+#     ExpiresByType font/otf "access plus 1 year"
+#     ExpiresByType font/ttf "access plus 1 year"
+# </IfModule>
+
+# Redirect trailing slash to non-trailing slash if not a directory
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_URI} ^/(.*)/$
+RewriteRule ^ /%1 [R=301,L]
+
+# Rewrite /home to index.php
+RewriteRule ^home/?$ index.php [L,QSA]
+
+# Sitemap mapping
+RewriteRule ^sitemap\.xml$ sitemap.php [L]
+
+# Robots.txt mapping to dynamic generator
+RewriteRule ^robots\.txt$ robots.php [L]
+
+# Clean URL for VISA Details (e.g. visa-details/5)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^visa-details/([0-9]+)/?$ visa-details.php?id=$1 [L,QSA]
+
+# Clean URL for Blog Details (e.g. blog/ultimate-uk-visa-guide)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^blog/([a-zA-Z0-9\-]+)/?$ blog-details.php?slug=$1 [L,QSA]
+
+# Clean URL for Blog Details directly at root (e.g. /ultimate-uk-visa-guide)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.php !-f
+RewriteRule ^([a-zA-Z0-9\-]+)/?$ blog-details.php?slug=$1 [L,QSA]
+
+# Check if request is for a file or directory that exists, if so, serve it
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Serve PHP files without extension
+RewriteCond %{REQUEST_FILENAME}.php -f [OR]
+RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.php -f
+RewriteRule ^([^\.]+)$ $1.php [L,QSA]
+
+# Safe PHP size limit overrides (50MB) for mod_php
+<IfModule php_module>
+    php_value upload_max_filesize 50M
+    php_value post_max_size 50M
+    php_value memory_limit 128M
+</IfModule>
+<IfModule php7_module>
+    php_value upload_max_filesize 50M
+    php_value post_max_size 50M
+    php_value memory_limit 128M
+</IfModule>
+<IfModule php8_module>
+    php_value upload_max_filesize 50M
+    php_value post_max_size 50M
+    php_value memory_limit 128M
+</IfModule>
+
